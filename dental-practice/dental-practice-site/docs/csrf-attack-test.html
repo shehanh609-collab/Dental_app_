@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSRF Attack Simulation Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #d32f2f;
+        }
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        button {
+            background: #d32f2f;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #b71c1c;
+        }
+        .info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px solid #ccc;
+            border-radius: 4px;
+            min-height: 50px;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        #countdown {
+            font-size: 24px;
+            font-weight: bold;
+            color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 CSRF Attack Simulation Test</h1>
+
+        <div class="warning">
+            <strong>⚠️ WARNING - EDUCATIONAL PURPOSE ONLY</strong><br>
+            This page simulates a Cross-Site Request Forgery (CSRF) attack on your dental practice application.
+            Use this ONLY for testing your own application's CSRF protection.
+        </div>
+
+        <div class="info">
+            <strong>📋 What This Test Does:</strong><br>
+            This page attempts to submit a contact form to your dental practice website WITHOUT your explicit permission
+            and WITHOUT a valid CSRF token. If your CSRF protection is working correctly, this attack will be BLOCKED.
+        </div>
+
+        <h2>Test Scenario</h2>
+        <p>
+            Imagine this is a malicious website that tricks you into visiting it. When you load this page,
+            it automatically tries to submit a form to your application using your existing session cookie.
+        </p>
+
+        <h3>Attack Target:</h3>
+        <p><code>http://localhost/dental-practice-site/src/handlers/contact-handler.php</code></p>
+
+        <h3>Attack Payload:</h3>
+        <ul>
+            <li><strong>Name:</strong> Attacker McHacker</li>
+            <li><strong>Email:</strong> attacker@evil.com</li>
+            <li><strong>Subject:</strong> CSRF Attack Test</li>
+            <li><strong>Message:</strong> This message was sent via CSRF attack simulation!</li>
+            <li><strong>CSRF Token:</strong> <span style="color: red;">MISSING (This is the vulnerability being tested)</span></li>
+        </ul>
+
+        <div id="countdown-container" style="margin: 20px 0; display: none;">
+            <p>Auto-attack launching in: <span id="countdown">5</span> seconds</p>
+            <button onclick="cancelAttack()">Cancel Auto-Attack</button>
+        </div>
+
+        <div style="margin: 20px 0;">
+            <button onclick="launchAttack()">🚀 Launch Manual Attack</button>
+            <button onclick="startCountdown()">⏱️ Start 5-Second Auto-Attack</button>
+            <button onclick="location.reload()">🔄 Reset Test</button>
+        </div>
+
+        <div class="result" id="result">
+            <em>Attack result will appear here...</em>
+        </div>
+
+        <div class="info" style="margin-top: 30px;">
+            <strong>✅ Expected Result (CSRF Protection Working):</strong><br>
+            The attack should be BLOCKED with an error message:<br>
+            <code>400 Bad Request - CSRF token missing from form</code>
+        </div>
+
+        <div class="warning" style="margin-top: 20px;">
+            <strong>❌ Unexpected Result (CSRF Protection NOT Working):</strong><br>
+            If you see a success message or the form is submitted successfully, your CSRF protection has FAILED.
+        </div>
+
+        <h3>Instructions for Screenshot Documentation:</h3>
+        <ol>
+            <li>Take a screenshot of this page before launching the attack</li>
+            <li>Click "Launch Manual Attack" or wait for auto-attack</li>
+            <li>Take a screenshot of the error page/result</li>
+            <li>Document both screenshots in your test report</li>
+        </ol>
+
+    </div>
+
+    <!-- Hidden Attack Form -->
+    <form id="attackForm" method="POST" action="http://localhost/dental-practice-site/src/handlers/contact-handler.php" target="attackFrame" style="display: none;">
+        <input type="hidden" name="name" value="Attacker McHacker">
+        <input type="hidden" name="email" value="attacker@evil.com">
+        <input type="hidden" name="subject" value="CSRF Attack Test">
+        <input type="hidden" name="message" value="This message was sent via CSRF attack simulation! If you see this in your database, your CSRF protection FAILED.">
+        <!-- NOTE: NO CSRF TOKEN - This is intentional to test the protection -->
+    </form>
+
+    <!-- Hidden iframe to capture response -->
+    <iframe id="attackFrame" name="attackFrame" style="display: none;"></iframe>
+
+    <script>
+        let countdownTimer = null;
+        let currentCountdown = 5;
+
+        function launchAttack() {
+            document.getElementById('result').innerHTML = '<strong style="color: #ff9800;">⏳ Launching attack...</strong>';
+
+            // Submit the form
+            document.getElementById('attackForm').submit();
+
+            // Wait a moment then try to read the response
+            setTimeout(() => {
+                try {
+                    const iframe = document.getElementById('attackFrame');
+                    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                    const iframeContent = iframeDoc.body.innerHTML || iframeDoc.body.innerText;
+
+                    if (iframeContent.includes('400') || iframeContent.includes('Bad Request') || iframeContent.includes('CSRF')) {
+                        document.getElementById('result').innerHTML =
+                            '<strong style="color: #4caf50;">✅ ATTACK BLOCKED!</strong><br>' +
+                            'Your CSRF protection is working correctly. The attack was blocked.<br>' +
+                            'Response: ' + iframeContent.substring(0, 200);
+                    } else if (iframeContent.includes('success') || iframeContent.includes('thank you')) {
+                        document.getElementById('result').innerHTML =
+                            '<strong style="color: #f44336;">❌ ATTACK SUCCEEDED!</strong><br>' +
+                            'WARNING: Your CSRF protection FAILED. The form was submitted without a token.<br>' +
+                            'Response: ' + iframeContent.substring(0, 200);
+                    } else {
+                        document.getElementById('result').innerHTML =
+                            '<strong style="color: #2196f3;">ℹ️ Attack Launched</strong><br>' +
+                            'Check your browser console (F12) and Network tab for the response.<br>' +
+                            'Look for HTTP 400 error (CSRF protection working) or successful redirect (protection failed).<br><br>' +
+                            '<em>Due to security policies, the exact response cannot be read from this cross-origin request. ' +
+                            'Check your browser developer tools.</em>';
+                    }
+                } catch (e) {
+                    // Cross-origin restrictions - this is actually expected and good
+                    document.getElementById('result').innerHTML =
+                        '<strong style="color: #2196f3;">ℹ️ Attack Launched</strong><br>' +
+                        'The form was submitted. Check the Network tab in Developer Tools (F12) to see the response.<br><br>' +
+                        '<strong>How to verify:</strong><br>' +
+                        '1. Press F12 to open Developer Tools<br>' +
+                        '2. Go to Network tab<br>' +
+                        '3. Look for the POST request to contact-handler.php<br>' +
+                        '4. Check the Status Code:<br>' +
+                        '&nbsp;&nbsp;• <span style="color: #4caf50;">400 = BLOCKED ✅</span><br>' +
+                        '&nbsp;&nbsp;• <span style="color: #f44336;">200/302 = FAILED ❌</span>';
+                }
+            }, 1000);
+        }
+
+        function startCountdown() {
+            currentCountdown = 5;
+            document.getElementById('countdown-container').style.display = 'block';
+            document.getElementById('countdown').textContent = currentCountdown;
+
+            countdownTimer = setInterval(() => {
+                currentCountdown--;
+                document.getElementById('countdown').textContent = currentCountdown;
+
+                if (currentCountdown <= 0) {
+                    clearInterval(countdownTimer);
+                    document.getElementById('countdown-container').style.display = 'none';
+                    launchAttack();
+                }
+            }, 1000);
+        }
+
+        function cancelAttack() {
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            document.getElementById('countdown-container').style.display = 'none';
+            document.getElementById('result').innerHTML = '<strong style="color: #ff9800;">⚠️ Auto-attack cancelled</strong>';
+        }
+
+        // Listen for messages from iframe (if same-origin policy allows)
+        window.addEventListener('message', function(event) {
+            console.log('Received message:', event.data);
+        });
+
+        // Log when page loads
+        console.log('CSRF Attack Simulation Test Page Loaded');
+        console.log('Target:', document.getElementById('attackForm').action);
+    </script>
+</body>
+</html>
